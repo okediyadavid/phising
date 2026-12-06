@@ -12,7 +12,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ pending · ⚠️ blocked (needs own
 | 2 | Dataset understanding, cleaning & preparation | ✅ |
 | 3 | Recent dataset collection (OpenPhish + Tranco) | ✅ (see caveats) |
 | 4 | URL feature engineering | ✅ |
-| 5 | Random Forest training & tuning | ⬜ |
+| 5 | Random Forest training & tuning | ✅ |
 | 6 | SHAP explainability | ⬜ |
 | 7 | Model evaluation | ⬜ |
 | 8 | Streamlit application | ⬜ |
@@ -126,3 +126,38 @@ remains an owner-action item.
 
 **Acceptance criteria:** met — extractor, dictionary, report, tests and
 example output all exist and were executed for real.
+
+---
+
+## Phase 5 — Random Forest training & tuning ✅
+
+**Completed 2026-12-06.**
+
+- `src/models/prepare_features.py` — extracted all 32 features for
+  235,370 benchmark + 100,217 recent URLs (~30k URLs/s); cached to
+  `data/processed/features_{benchmark,recent}.csv.gz`.
+- `src/models/train_model.py`:
+  - **Domain-aware split**: `GroupShuffleSplit` by `Domain`, 80/20,
+    seed=42 → 188,738 train / 46,632 test, **zero domain overlap**,
+    test phishing rate 0.42265 (≈ overall 0.4271, within tolerance).
+  - **GridSearchCV**: 32 combos × 3 folds, scoring=roc_auc, n_jobs=-1,
+    278s. Test set never touched during tuning.
+  - **Best params**: `n_estimators=100, max_depth=20,
+    min_samples_split=5, min_samples_leaf=2, max_features='sqrt',
+    class_weight=None` → **CV ROC-AUC 0.9985**.
+  - Train ROC-AUC 0.9988 (train only; benchmark test eval = Phase 7).
+- Saved: `models/rf_phishing.joblib` (git-ignored),
+  `models/model_metadata.json` (committed), split assignment
+  `data/processed/split_assignment.csv.gz`, CV results
+  `reports/metrics/tuning_results.csv`, report `reports/metrics/training_report.txt`.
+- Tests: `tests/test_model.py` — 6 tests (load, schema, predict, proba
+  sums to 1, classes order, non-constant). Suite total: **45 passed**.
+
+**Notable finding (documented, not a bug):** PhiUSIIL labels reflect
+phishing *usage*, not domain respectability — e.g. `docs.google.com`
+phishing-form URLs are label 0. A bare `https://www.google.com/` is
+therefore classified phishing. URL-only features cannot distinguish
+"legit page on a host that also serves phishing" — a stated limitation.
+
+**Acceptance criteria:** met — model trained for real, tuned via CV,
+saved, reloadable, reproducible (fixed seed + metadata).

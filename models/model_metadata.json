@@ -1,0 +1,77 @@
+{
+  "model_version": "rf-v1.0",
+  "trained_at": "2026-12-06",
+  "algorithm": "RandomForestClassifier",
+  "n_features": 32,
+  "feature_columns": [
+    "url_length",
+    "num_dots",
+    "num_hyphens",
+    "num_underscores",
+    "num_slashes",
+    "num_question_marks",
+    "num_equals",
+    "num_ampersands",
+    "num_at_signs",
+    "num_percent",
+    "num_digits",
+    "digit_ratio",
+    "letter_count",
+    "letter_ratio",
+    "num_special_chars",
+    "is_https",
+    "has_port",
+    "has_userinfo",
+    "has_www",
+    "hostname_length",
+    "num_hostname_labels",
+    "num_subdomains",
+    "tld_length",
+    "is_ip_host",
+    "path_length",
+    "path_depth",
+    "query_length",
+    "num_params",
+    "fragment_length",
+    "longest_hostname_label",
+    "longest_path_segment",
+    "hostname_digit_ratio"
+  ],
+  "label_mapping": {
+    "0": "phishing",
+    "1": "legitimate"
+  },
+  "positive_class": "phishing",
+  "random_state": 42,
+  "split": {
+    "method": "GroupShuffleSplit by Domain",
+    "seed": 42,
+    "test_size": 0.2,
+    "overall_phishing_rate": 0.42707,
+    "test_phishing_rate": 0.42265,
+    "train_rows": 188738,
+    "test_rows": 46632,
+    "train_phishing_rate": 0.42816,
+    "stratification_tolerance_met": true,
+    "domain_overlap_count": 0
+  },
+  "best_params": {
+    "class_weight": null,
+    "max_depth": 20,
+    "max_features": "sqrt",
+    "min_samples_leaf": 2,
+    "min_samples_split": 5,
+    "n_estimators": 100
+  },
+  "cv": {
+    "folds": 3,
+    "scoring": "roc_auc",
+    "best_cv_score": 0.99849
+  },
+  "train_roc_auc": 0.99878,
+  "timing": {
+    "grid_search_seconds": 277.7,
+    "final_refit_seconds": 2.2
+  },
+  "dataset": "PhiUSIIL (UCI 967), cleaned; URL-text features only"
+}

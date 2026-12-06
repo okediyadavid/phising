@@ -4,9 +4,9 @@ An academic Computer Science project that detects phishing websites from
 URL text alone, using a **Random Forest** classifier explained with **SHAP**
 and served through a **Streamlit** web interface.
 
-> **Status:** Phases 1–4 complete (dataset, cleaning, recent data,
-> feature extractor). See `PROJECT_PROGRESS.md`. Model training, SHAP
-> explainability and the Streamlit interface are implemented in later phases.
+> **Status:** Phases 1–5 complete (dataset, cleaning, recent data,
+> features, trained Random Forest). See `PROJECT_PROGRESS.md`. SHAP
+> explainability, evaluation and the Streamlit interface are next.
 
 ## Project objectives
 
@@ -154,6 +154,18 @@ own columns with:
 ```bash
 python src/features/validate_against_phiusiil.py --sample 20000
 ```
+
+## Model training (Phase 5)
+
+```bash
+python src/models/prepare_features.py   # extract + cache feature matrices
+python src/models/train_model.py        # domain-aware split + GridSearchCV + save
+```
+
+Trains `RandomForestClassifier` on URL-text features only. Split is by
+domain group (no domain in both train/test). Best model saved to
+`models/rf_phishing.joblib` with metadata in `models/model_metadata.json`;
+reports in `reports/metrics/`.
 
 ## Running the tests
 

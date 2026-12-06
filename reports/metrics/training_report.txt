@@ -1,0 +1,18 @@
+======================================================================
+Random Forest Training Report — rf-v1.0
+======================================================================
+Dataset          : 235370 rows, 32 URL-text features
+Split            : GroupShuffleSplit by Domain (seed=42)
+                   train=188738  test=46632 (untouched)
+                   test phishing rate=0.42265
+                   domain overlap between splits: 0
+Tuning           : GridSearchCV, 3-fold, scoring=roc_auc, n_jobs=-1
+Best params      : {'class_weight': None, 'max_depth': 20, 'max_features': 'sqrt', 'min_samples_leaf': 2, 'min_samples_split': 5, 'n_estimators': 100}
+Best CV ROC-AUC  : 0.9985
+Train ROC-AUC    : 0.9988  (train only — test eval is Phase 7)
+Timing           : grid search 278s, final refit 2.2s
+Saved            : C:\Users\adeol\Downloads\Dubem\phishing-url-detection\models\rf_phishing.joblib
+Metadata         : C:\Users\adeol\Downloads\Dubem\phishing-url-detection\models\model_metadata.json
+Split assignment : C:\Users\adeol\Downloads\Dubem\phishing-url-detection\data\processed\split_assignment.csv.gz
+CV results       : C:\Users\adeol\Downloads\Dubem\phishing-url-detection\reports\metrics\tuning_results.csv
+======================================================================
