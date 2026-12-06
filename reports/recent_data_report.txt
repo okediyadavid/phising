@@ -1,0 +1,30 @@
+======================================================================
+Recent Dataset Collection Report
+======================================================================
+
+SOURCES
+  - openphish_parsed_2026-12-06.csv
+  - tranco_candidates_top100000.csv
+
+RECORD COUNTS
+  Source rows total          : 100300
+  Unusable URLs removed      : 0
+  Conflicting URLs           : 0 (0 rows removed)
+  Duplicate URLs removed     : 1
+  Rows before overlap check  : 100299
+  Exact URL overlap w/ bench : 9
+  Domain overlap w/ bench    : 73
+  FINAL recent dataset rows  : 100217
+
+CLASS DISTRIBUTION
+  Before overlap removal:
+    label=0: 299
+    label=1: 100000
+  Final:
+    label=0: 297
+    label=1: 99920
+
+  Unique domains in recent set: 100190
+  Collection dates            : ['2026-12-06']
+
+======================================================================

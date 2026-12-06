@@ -4,9 +4,10 @@ An academic Computer Science project that detects phishing websites from
 URL text alone, using a **Random Forest** classifier explained with **SHAP**
 and served through a **Streamlit** web interface.
 
-> **Stage 1 status:** project scaffolding, dataset acquisition and
-> inspection only. Model training, SHAP explainability and the Streamlit
-> interface will be added in later stages.
+> **Status:** Phase 1 (dataset acquisition), Phase 2 (cleaning) and
+> Phase 3 (recent-data collection) complete. See `PROJECT_PROGRESS.md`.
+> Model training, SHAP explainability and the Streamlit interface are
+> implemented in later phases.
 
 ## Project objectives
 
@@ -120,6 +121,29 @@ python src/data/inspect_dataset.py
 Prints and saves a full inspection report (dimensions, columns, dtypes,
 missing values, duplicates, class distribution, target values, samples) to
 `reports/dataset_inspection.txt`. No records are modified.
+
+## Cleaning the dataset (Phase 2)
+
+```bash
+python src/data/clean_dataset.py
+```
+
+Writes `data/processed/phiusiil_cleaned.csv` (unique URLs, valid labels,
+URL-only feature columns) and `reports/cleaning_report.txt`. Feature
+eligibility rationale: `docs/feature_eligibility.md`; column meanings:
+`docs/data_dictionary.md`.
+
+## Recent dataset collection (Phase 3)
+
+```bash
+python src/data/openphish.py     # phishing URLs (community feed)
+python src/data/tranco.py        # top-100k legitimate candidates
+python src/data/recent_dataset.py  # merge, dedupe, remove benchmark overlap
+```
+
+Outputs `data/processed/recent_dataset.csv` and
+`reports/recent_data_report.txt`. Labelling methodology and caveats:
+`docs/labelling_methodology.md`.
 
 ## Running the tests
 

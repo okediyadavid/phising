@@ -1,0 +1,102 @@
+# Project Progress — Phishing URL Detection and Explainability System
+
+Academic CS project: Random Forest + SHAP + Streamlit, URL-text-only features,
+PhiUSIIL dataset (UCI ID 967). This file tracks phase status per the
+implementation brief.
+
+Legend: ✅ done · 🚧 in progress · ⬜ pending · ⚠️ blocked (needs owner input)
+
+| Phase | Description | Status |
+|-------|-------------|--------|
+| 1 | Repository setup & dataset acquisition | ✅ |
+| 2 | Dataset understanding, cleaning & preparation | ✅ |
+| 3 | Recent dataset collection (OpenPhish + Tranco) | ✅ (see caveats) |
+| 4 | URL feature engineering | ⬜ |
+| 5 | Random Forest training & tuning | ⬜ |
+| 6 | SHAP explainability | ⬜ |
+| 7 | Model evaluation | ⬜ |
+| 8 | Streamlit application | ⬜ |
+| 9 | System testing & QA | ⬜ |
+| 10 | User acceptance testing | ⬜ |
+| 11 | UML & system documentation | ⬜ |
+| 12 | Public cloud deployment | ⬜ |
+
+---
+
+## Phase 1 — Repository setup and dataset acquisition ✅
+
+**Completed 2026-12-06.**
+
+- Repository structure created under `phishing-url-detection/` (incl. `src/utils/`,
+  `docs/`, `deployment/`, `reports/documentation/` added for later phases).
+- Python venv (`.venv`, Python 3.14.6); dependencies pinned in `requirements.txt`.
+- Dataset downloaded via `ucimlrepo` (UCI ID 967) → `data/raw/phiusiil_original.csv`.
+- Verified actual dimensions: **235,795 rows × 55 columns** (54 features + `label`).
+- Inspection report: `reports/dataset_inspection.txt`.
+  - No missing values; 0 fully duplicated rows; 425 duplicate URL values
+    (235,370 unique URLs).
+  - Class distribution: label 0 (phishing) = 100,945 (42.81%),
+    label 1 (legitimate) = 134,850 (57.19%).
+- Label mapping preserved: **1 = legitimate, 0 = phishing**.
+- `.gitignore` excludes venv, caches, `.env`, raw/processed data, model artifacts.
+- Tests: `pytest tests/` → 5 passed.
+- Git initialized; initial commit `b2b777f`.
+
+**Acceptance criteria:** all Phase 1 deliverables met. Dataset file is NOT committed.
+
+---
+
+## Phase 2 — Dataset understanding, cleaning & preparation ✅
+
+**Completed 2026-12-06.**
+
+- Feature eligibility audit: `docs/feature_eligibility.md` — all 55 columns
+  classified (15 URL-STRING features retained; 4 LEARNED-STATISTIC, 4 UNCLEAR
+  and 28 WEBPAGE + 1 page-text column excluded; owner chose Option b:
+  deterministic URL-text features only).
+- Cleaning script: `src/data/clean_dataset.py` →
+  `data/processed/phiusiil_cleaned.csv` (235,370 rows × 19 cols).
+- Cleaning report: `reports/cleaning_report.txt`.
+  - Removed: 425 duplicate-URL rows (all phishing); 0 missing URLs;
+    0 invalid labels; **0 conflicting labels** for identical URLs.
+  - Class distribution after cleaning: phishing 100,520 (42.72%),
+    legitimate 134,850 (57.28%).
+  - Domain stats: 220,086 unique domains; only 5,251 domains have >1 URL
+    (max 1,192 — ipfs.io). Domain-level leakage risk is small but nonzero;
+    Phase 5 split will account for it.
+- Data dictionary: `docs/data_dictionary.md`.
+- Tests: `tests/test_cleaning.py` — 9 tests, all passing (21 total suite).
+
+**Acceptance criteria:** met. Cleaned dataset, script, dictionary, eligibility
+report, cleaning report and tests all exist and were run for real.
+
+---
+
+## Phase 3 — Recent dataset collection ✅ (with documented caveats)
+
+**Completed 2026-12-06.**
+
+- `src/data/openphish.py` — OpenPhish ingestion module. Public **community
+  feed** used (academic access NOT granted — module supports it via env vars,
+  no code change needed). Raw feed preserved in `data/raw/`.
+  **300 phishing URLs** collected 2026-12-06.
+- `src/data/tranco.py` — downloaded Tranco top-1M list, kept top 100,000
+  domains, built `https://{domain}/` legitimate-candidate URLs.
+- `src/data/recent_dataset.py` — merged sources, deduplicated, removed
+  benchmark overlap (9 exact-URL + 73 domain matches).
+- Output: `data/processed/recent_dataset.csv` — **100,217 rows**
+  (297 phishing / 99,920 legitimate candidates), 100,190 unique domains.
+- Reports: `reports/recent_data_report.txt`,
+  `docs/labelling_methodology.md` (Tranco "candidate" labelling caveat and
+  class-imbalance warning documented).
+- Tests: `tests/test_recent_data.py` — 7 tests, all passing.
+
+**Caveats (documented, not hidden):**
+- OpenPhish *academic* feed still pending owner access; community feed used.
+- Tranco labels are "legitimate candidates," not verified-legitimate.
+- Recent set is ~99.7% legitimate → evaluation must emphasise per-class
+  metrics / FPR, not accuracy.
+- Recent phishing snapshot is small (297 URLs).
+
+**Acceptance criteria:** met for what access permits; academic-feed upgrade
+remains an owner-action item.

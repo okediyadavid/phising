@@ -1,0 +1,43 @@
+======================================================================
+PhiUSIIL Cleaning Report
+======================================================================
+
+ORIGINAL DATASET
+  Rows    : 235795
+
+RECORDS REMOVED (by reason)
+  Missing/empty URL        : 0
+  Invalid label (not 0/1)  : 0
+  Conflicting-label URLs   : 0 (0 distinct URLs)
+  Duplicate URL rows       : 425
+  Total removed            : 425
+  (Of the original rows, 0 were fully identical across ALL columns.)
+
+CLEANED DATASET
+  Rows    : 235370
+
+CLASS DISTRIBUTION
+  Before cleaning:
+    label=0: 100945
+    label=1: 134850
+  After cleaning:
+    label=0: 100520
+    label=1: 134850
+
+DOMAIN STATISTICS (leakage assessment)
+  Unique domains               : 220086
+  Domains with >1 URL          : 5251
+  Max URLs sharing one domain  : 1192
+  Top 10 domains by URL count:
+    ipfs.io: 1192
+    docs.google.com: 526
+    mail.deliverylifesupport.com: 370
+    cloudflare-ipfs.com: 359
+    storageapi.fleek.co: 318
+    gateway.pinata.cloud: 275
+    gateway.ipfs.io: 249
+    ipfs.litnet.work: 223
+    cf-ipfs.com: 190
+    s3.amazonaws.com: 182
+
+======================================================================
