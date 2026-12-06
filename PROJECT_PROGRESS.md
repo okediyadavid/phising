@@ -13,7 +13,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ pending · ⚠️ blocked (needs own
 | 3 | Recent dataset collection (OpenPhish + Tranco) | ✅ (see caveats) |
 | 4 | URL feature engineering | ✅ |
 | 5 | Random Forest training & tuning | ✅ |
-| 6 | SHAP explainability | ⬜ |
+| 6 | SHAP explainability | ✅ |
 | 7 | Model evaluation | ⬜ |
 | 8 | Streamlit application | ⬜ |
 | 9 | System testing & QA | ⬜ |
@@ -161,3 +161,37 @@ therefore classified phishing. URL-only features cannot distinguish
 
 **Acceptance criteria:** met — model trained for real, tuned via CV,
 saved, reloadable, reproducible (fixed seed + metadata).
+
+---
+
+## Phase 6 — SHAP explainability ✅
+
+**Completed 2026-12-06.**
+
+- Installed `shap==0.54.1` (numba-free install on Python 3.14).
+- `src/explainability/shap_explainer.py`:
+  - `shap.TreeExplainer` (exact Shapley values, no background data needed).
+  - `explain_url()` / `explain_feature_row()` return prediction,
+    probabilities, base rate, top-k contributions with direction
+    ("toward/away from" predicted class) and plain-language descriptions.
+  - Explains the **predicted class** probability — semantics documented.
+  - `explanation_additivity_check()` verifies base_rate + ΣSHAP = predicted
+    probability (errors ~1e-16, machine precision).
+- `reports/explainability_report.txt` — 4 example URLs explained;
+  mean explanation time **~0.08 s/URL** (separate from inference).
+- Tests: `tests/test_explainability.py` — 7 tests (schema, contribution
+  structure, additivity, prediction-consistency, multiple URLs, timing).
+  Suite total: **52 passed**.
+
+**⚠️ CRITICAL dataset artifact discovered (must appear in dissertation):**
+In PhiUSIIL, **100% of legitimate-labelled URLs start with `www.`**
+(`has_www` mean = 1.0 for label 1 vs 0.415 for label 0). The legitimate
+corpus appears www-canonicalised. Consequences:
+- The model treats `has_www` as a near-perfect legitimate signal.
+- Tranco candidates (`https://domain`, no www) are classified phishing at
+  ~100% rate — a **covariate shift**, not model failure on in-distribution
+  data (benchmark test: 99.83% accuracy, phishing recall 99.6%).
+- Phase 7 must report this honestly; the app should warn users that
+  URL-form differences (e.g. missing `www.`) can flip predictions.
+
+**Acceptance criteria:** met.

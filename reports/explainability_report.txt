@@ -1,0 +1,45 @@
+======================================================================
+SHAP Explainability Report
+======================================================================
+
+Example explanations (rf-v1.0, TreeExplainer, exact Shapley values)
+
+--- legit-looking: https://www.bbc.com/news/world
+    prediction=phishing  P=1.000  base_rate=0.428  time=0.0824s
+    +0.2466  path_depth             (Depth of the URL path) -> toward phishing
+    +0.1902  num_slashes            (Number of slashes (/) in the URL) -> toward phishing
+    +0.1708  path_length            (Length of the URL path) -> toward phishing
+    -0.0674  is_https               (Whether the URL uses HTTPS) -> away from phishing
+    +0.0375  num_special_chars      (Number of special characters) -> toward phishing
+
+--- phish-looking: https://www.paypa1-secure-login.xyz/verify?account=1234
+    prediction=phishing  P=0.996  base_rate=0.428  time=0.0818s
+    +0.1349  path_depth             (Depth of the URL path) -> toward phishing
+    +0.1142  num_slashes            (Number of slashes (/) in the URL) -> toward phishing
+    +0.1022  path_length            (Length of the URL path) -> toward phishing
+    -0.0615  is_https               (Whether the URL uses HTTPS) -> away from phishing
+    +0.0561  num_digits             (Number of digits in the URL) -> toward phishing
+
+--- ip-host: http://192.168.1.1:8080/admin/login.php
+    prediction=phishing  P=1.000  base_rate=0.428  time=0.0731s
+    +0.1370  is_https               (Whether the URL uses HTTPS) -> toward phishing
+    +0.1207  has_www                (Whether the hostname starts with 'www.') -> toward phishing
+    +0.0615  path_depth             (Depth of the URL path) -> toward phishing
+    +0.0490  num_slashes            (Number of slashes (/) in the URL) -> toward phishing
+    +0.0439  path_length            (Length of the URL path) -> toward phishing
+
+--- bare-domain: https://www.wikipedia.org/
+    prediction=phishing  P=1.000  base_rate=0.428  time=0.0878s
+    +0.2641  path_depth             (Depth of the URL path) -> toward phishing
+    +0.2133  num_slashes            (Number of slashes (/) in the URL) -> toward phishing
+    +0.1914  path_length            (Length of the URL path) -> toward phishing
+    -0.0741  is_https               (Whether the URL uses HTTPS) -> away from phishing
+    -0.0201  has_www                (Whether the hostname starts with 'www.') -> away from phishing
+
+Additivity verification (base_rate + sum(SHAP) == predicted proba):
+    abs_error=5.55e-16  (https://www.bbc.com/news/world)
+    abs_error=2.22e-16  (https://www.paypa1-secure-login.xyz/verify?account)
+    abs_error=8.88e-16  (http://192.168.1.1:8080/admin/login.php)
+    abs_error=8.88e-16  (https://www.wikipedia.org/)
+
+Mean explanation time over 4 URLs: 0.081s

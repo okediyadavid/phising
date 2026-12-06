@@ -4,9 +4,9 @@ An academic Computer Science project that detects phishing websites from
 URL text alone, using a **Random Forest** classifier explained with **SHAP**
 and served through a **Streamlit** web interface.
 
-> **Status:** Phases 1–5 complete (dataset, cleaning, recent data,
-> features, trained Random Forest). See `PROJECT_PROGRESS.md`. SHAP
-> explainability, evaluation and the Streamlit interface are next.
+> **Status:** Phases 1–6 complete (dataset → features → trained RF →
+> SHAP explanations). See `PROJECT_PROGRESS.md`. Evaluation and the
+> Streamlit interface are next.
 
 ## Project objectives
 
