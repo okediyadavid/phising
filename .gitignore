@@ -1,0 +1,40 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Environment variables / secrets
+.env
+*.env
+secrets.*
+
+# Data — never commit raw or processed datasets
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.csv
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak
+
+# Model artifacts and reports (large/binary outputs)
+models/*.pkl
+models/*.joblib
+models/*.h5
+reports/figures/*
+!reports/figures/.gitkeep
+reports/metrics/*.csv
+!reports/metrics/.gitkeep
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
