@@ -27,14 +27,13 @@ temp/
 *.tmp
 *.bak
 
-# Model artifacts and reports (large/binary outputs)
+# Model artifacts — the trained .joblib IS committed: Streamlit Community
+# Cloud cannot access git-ignored files, so the app needs it in the repo.
+# (Only 5.8 MB; no dataset or secret content.)
 models/*.pkl
-models/*.joblib
 models/*.h5
-reports/figures/*
-!reports/figures/.gitkeep
-reports/metrics/*.csv
-!reports/metrics/.gitkeep
+# Reports: figures (PNG) and metric summaries (CSV/JSON/TXT) are committed —
+# they are small academic deliverables, not bulky data.
 
 # Jupyter checkpoints
 .ipynb_checkpoints/

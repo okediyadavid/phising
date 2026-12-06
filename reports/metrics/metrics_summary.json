@@ -1,0 +1,37 @@
+{
+  "benchmark": {
+    "n": 46632,
+    "accuracy": 0.9982844398696175,
+    "precision_phishing": 0.9997454045521666,
+    "recall_phishing": 0.9961946318940585,
+    "f1_phishing": 0.9979668598149842,
+    "fpr_legit_flagged": 0.00018571481632804665,
+    "roc_auc": 0.9989178448818604,
+    "tp": 19634,
+    "fp": 5,
+    "tn": 26918,
+    "fn": 75,
+    "dataset": "Benchmark test"
+  },
+  "recent": {
+    "n": 100217,
+    "accuracy": 0.0029635690551503236,
+    "precision_phishing": 0.0029635690551503236,
+    "recall_phishing": 1.0,
+    "f1_phishing": 0.00590962452991623,
+    "fpr_legit_flagged": 1.0,
+    "roc_auc": 0.4750909818764102,
+    "tp": 297,
+    "fp": 99920,
+    "tn": 0,
+    "fn": 0,
+    "dataset": "Recent dataset"
+  },
+  "timing": {
+    "n_urls": 60,
+    "feature_extraction_ms_mean": 0.126,
+    "prediction_ms_mean": 20.149,
+    "shap_explanation_ms_mean": 53.191,
+    "total_ms_mean": 73.465
+  }
+}

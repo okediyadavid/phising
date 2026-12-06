@@ -14,7 +14,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ pending · ⚠️ blocked (needs own
 | 4 | URL feature engineering | ✅ |
 | 5 | Random Forest training & tuning | ✅ |
 | 6 | SHAP explainability | ✅ |
-| 7 | Model evaluation | ⬜ |
+| 7 | Model evaluation | ✅ |
 | 8 | Streamlit application | ⬜ |
 | 9 | System testing & QA | ⬜ |
 | 10 | User acceptance testing | ⬜ |
@@ -195,3 +195,58 @@ corpus appears www-canonicalised. Consequences:
   URL-form differences (e.g. missing `www.`) can flip predictions.
 
 **Acceptance criteria:** met.
+
+---
+
+## Phase 7 — Model evaluation ✅
+
+**Completed 2026-12-06.** (`src/evaluation/evaluate.py`)
+
+### Benchmark test set (untouched, domain-separated holdout, n=46,632)
+
+| Metric | Value |
+|--------|-------|
+| Accuracy | **0.9983** |
+| Precision (phishing) | 0.9997 |
+| Recall (phishing) | 0.9962 |
+| F1 (phishing) | 0.9980 |
+| FPR (legit flagged) | 0.0002 |
+| ROC-AUC | **0.9989** |
+| Confusion | TP=19,634 FP=5 TN=26,918 FN=75 |
+
+Figures: `reports/figures/benchmark_{confusion_matrix,roc_curve}.png`.
+
+### Recent dataset (n=100,217: 297 OpenPhish + 99,920 Tranco candidates)
+
+| Metric | Value |
+|--------|-------|
+| Accuracy | 0.0030 |
+| Recall (phishing) | 1.0000 |
+| FPR (legit flagged) | **1.0000** |
+| ROC-AUC | 0.4751 |
+
+**Root cause fully diagnosed** (shift diagnostic in
+`reports/metrics/evaluation_report.txt`): benchmark legit URLs are
+uniformly `https://www.<domain>` with EMPTY path — `has_www`=1.0 and
+`path_length`=0 for 100% of them. Tranco candidates are
+`https://<domain>/`. Same domains rewritten to benchmark form
+(`https://www.<domain>`, no path) drop the phishing-flag rate from
+**100% → 0.4%**. The model is not broken; it learned the exact URL
+*form* of the legit corpus. This is the dissertation's key honest
+limitation: URL-form sensitivity + Tranco labelling caveats.
+
+### Inference timing (60 URLs, this machine)
+
+- Feature extraction: ~0.08 ms
+- Model prediction: ~20 ms
+- SHAP explanation: ~50 ms
+- **Total ≈ 70–75 ms per URL**
+
+### Artifacts
+
+`reports/metrics/evaluation_report.txt`, `metrics_summary.{csv,json}`,
+`reports/figures/*.png`, `tests/test_evaluation.py` (4 tests).
+Suite total: **56 passed**.
+
+**Acceptance criteria:** met — real metrics on untouched test + recent
+data, figures generated, timing measured, no invented results.
