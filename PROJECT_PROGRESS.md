@@ -15,7 +15,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ pending · ⚠️ blocked (needs own
 | 5 | Random Forest training & tuning | ✅ |
 | 6 | SHAP explainability | ✅ |
 | 7 | Model evaluation | ✅ |
-| 8 | Streamlit application | ⬜ |
+| 8 | Streamlit application | ✅ |
 | 9 | System testing & QA | ⬜ |
 | 10 | User acceptance testing | ⬜ |
 | 11 | UML & system documentation | ⬜ |
@@ -250,3 +250,31 @@ Suite total: **56 passed**.
 
 **Acceptance criteria:** met — real metrics on untouched test + recent
 data, figures generated, timing measured, no invented results.
+
+---
+
+## Phase 8 — Streamlit application ✅
+
+**Completed 2026-12-06.** (`app.py`, streamlit==1.68.0)
+
+Three sidebar pages:
+
+- **Analyse a URL** — text input → `validate_url_input` → feature
+  extraction → RF prediction + probabilities → SHAP top-10 bar chart +
+  contribution table + technical-details expander. Errors shown as clean
+  `st.error`, never stack traces.
+- **Evaluation summary** — real metrics from `metrics_summary.json`
+  (benchmark + recent + timing) and embedded confusion-matrix/ROC figures,
+  with the covariate-shift warning displayed.
+- **About & limitations** — model info from `model_metadata.json`, label
+  mapping, known limitations (URL-form sensitivity, no reputation data,
+  static model, not a security guarantee).
+
+Safety notice is rendered on **every** page (sidebar) and again on the
+About page. The app performs zero network requests to submitted URLs —
+verified by design: only `urllib.parse` string ops + local model files.
+
+Verified: `streamlit run app.py` serves HTTP 200 on :8501; `import app`
+clean; full pipeline exercised via the same functions the tests cover.
+
+**Acceptance criteria:** met for local run. Deployment = Phase 12.
