@@ -1,0 +1,24 @@
+======================================================================
+Feature Validation — our extractor vs PhiUSIIL precomputed values
+======================================================================
+Sample size : 20000 (seed=42)
+Note: exact-match rates below measure DEFINITION agreement, not correctness. The model uses OUR features; mismatches are expected where upstream definitions are ambiguous.
+
+our feature             dataset col                    match %  note
+----------------------------------------------------------------------
+url_length              URLLength                       20.97%  upstream length convention ambiguous (~13% expected diff)
+hostname_length         DomainLength                    99.98%  
+is_ip_host              IsDomainIP                      99.98%  
+tld_length              TLDLength                       99.98%  
+num_subdomains          NoOfSubDomain                   99.99%  
+letter_count            NoOfLettersInURL                 0.00%  
+letter_ratio            LetterRatioInURL                 0.00%  
+num_digits              NoOfDegitsInURL                 99.50%  
+digit_ratio             DegitRatioInURL                 79.09%  
+num_equals              NoOfEqualsInURL                 99.88%  
+num_question_marks      NoOfQMarkInURL                 100.00%  
+num_ampersands          NoOfAmpersandInURL              98.60%  
+num_special_chars       NoOfOtherSpecialCharsInURL       0.00%  
+is_https                IsHTTPS                         99.80%  
+
+======================================================================

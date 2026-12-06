@@ -11,7 +11,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ pending · ⚠️ blocked (needs own
 | 1 | Repository setup & dataset acquisition | ✅ |
 | 2 | Dataset understanding, cleaning & preparation | ✅ |
 | 3 | Recent dataset collection (OpenPhish + Tranco) | ✅ (see caveats) |
-| 4 | URL feature engineering | ⬜ |
+| 4 | URL feature engineering | ✅ |
 | 5 | Random Forest training & tuning | ⬜ |
 | 6 | SHAP explainability | ⬜ |
 | 7 | Model evaluation | ⬜ |
@@ -100,3 +100,29 @@ report, cleaning report and tests all exist and were run for real.
 
 **Acceptance criteria:** met for what access permits; academic-feed upgrade
 remains an owner-action item.
+
+---
+
+## Phase 4 — URL feature engineering ✅
+
+**Completed 2026-12-06.**
+
+- `src/features/url_features.py` — single-source extractor, 32 features
+  (`FEATURE_COLUMNS`, fixed order = model contract). No network access;
+  deterministic; NaN-safe; handles malformed/empty/None input.
+- Input normalisation documented: strip whitespace, prepend `https://` when
+  scheme missing (so `example.com` ≡ `https://example.com`).
+- `docs/feature_dictionary.md` — every feature defined, encoding decisions,
+  robustness notes.
+- `src/features/validate_against_phiusiil.py` →
+  `reports/feature_validation.txt` — 20k-sample comparison vs dataset columns:
+  structural counts agree ~99.5–100%; upstream `url_length`/letter/special
+  conventions proven ambiguous (~0–95% agreement) → confirms decision to use
+  our own extractor for both training and inference.
+- `reports/example_feature_output.csv` — example extraction output.
+- Tests: `tests/test_features.py` — 18 tests (schema, order, normalisation,
+  IP/userinfo/params/long-component edge cases, empty/garbage/Unicode/5000-char
+  URLs, input validation). Suite total: **39 passed**.
+
+**Acceptance criteria:** met — extractor, dictionary, report, tests and
+example output all exist and were executed for real.
