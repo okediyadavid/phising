@@ -8,8 +8,9 @@ Target: public URL on `*.streamlit.app`, deployed from the GitHub repo
 - `app.py` sits at the repo root — Streamlit Cloud's default main file.
 - `requirements.txt` is fully pinned and now includes `streamlit`, `shap`,
   `scikit-learn`, `pandas`, `numpy`, `matplotlib`, `joblib`.
-- `models/rf_phishing.joblib` (5.8 MB) is **committed to git** — Streamlit
-  Cloud cannot read git-ignored files, so the model must be in the repo.
+- `models/rf_phishing.joblib` (~52 MB, rf-v2.0) is **committed to git** —
+  Streamlit Cloud cannot read git-ignored files, so the model must be in the
+  repo. GitHub warns above 50 MB but the 100 MB hard limit is not hit.
   It is loaded via a path relative to `app.py`, so it works in the cloud
   container unchanged.
 - No dataset files are needed at runtime; `data/` stays git-ignored.
