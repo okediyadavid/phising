@@ -51,6 +51,7 @@ REPORT_PATH = MET_DIR / "evaluation_report.txt"
 
 MODEL_PATH = MODELS_DIR / "rf_phishing.joblib"
 BENCH_FEATS = PROCESSED / "features_benchmark.csv.gz"
+AUG_FEATS = PROCESSED / "features_augmented.csv.gz"
 SPLIT_CSV = PROCESSED / "split_assignment.csv.gz"
 RECENT_FEATS = PROCESSED / "features_recent.csv.gz"
 RECENT_CSV = PROCESSED / "recent_dataset.csv"
@@ -175,13 +176,18 @@ def main() -> int:
               file=sys.stderr)
         return 1
     model = joblib.load(MODEL_PATH)
+    version = "unknown"
+    meta_path = MODELS_DIR / "model_metadata.json"
+    if meta_path.exists():
+        version = json.loads(meta_path.read_text(encoding="utf-8")).get(
+            "model_version", version)
     MET_DIR.mkdir(parents=True, exist_ok=True)
     FIG_DIR.mkdir(parents=True, exist_ok=True)
 
     lines = []
     add = lines.append
     add("=" * 70)
-    add("Model Evaluation Report — rf-v1.0")
+    add(f"Model Evaluation Report — {version}")
     add("=" * 70)
     add("Positive class = PHISHING (label 0). Label mapping: 0=phishing, "
         "1=legitimate.")
@@ -190,11 +196,21 @@ def main() -> int:
     flat_rows = []
 
     # ---------------- Benchmark test set ---------------------------------
-    feats = pd.read_csv(BENCH_FEATS)
+    # Use the augmented frame when present (rf-v2.0 training data); the
+    # split CSV then carries aug_id. Fall back to the v1 benchmark frame.
     split = pd.read_csv(SPLIT_CSV)
-    df = feats.merge(split[["url", "split", "label"]], on="url", validate="1:1")
+    if "aug_id" in split.columns and AUG_FEATS.exists():
+        feats = pd.read_csv(AUG_FEATS)
+        df = feats.merge(split[["aug_id", "split", "label"]],
+                         on="aug_id", validate="1:1")
+        bench_name = "Benchmark test (augmented training frame)"
+    else:
+        feats = pd.read_csv(BENCH_FEATS)
+        df = feats.merge(split[["url", "split", "label"]], on="url",
+                         validate="1:1")
+        bench_name = "Benchmark test"
     test = df[df["split"] == "test"].reset_index(drop=True)
-    bench = evaluate_split("Benchmark test", test[FEATURE_COLUMNS].to_numpy(),
+    bench = evaluate_split(bench_name, test[FEATURE_COLUMNS].to_numpy(),
                            test["label"].to_numpy(), model, "benchmark")
     bm = bench["metrics"]
     flat_rows.append(bench["flat"])

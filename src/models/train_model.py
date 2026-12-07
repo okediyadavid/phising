@@ -51,7 +51,9 @@ from src.features.url_features import FEATURE_COLUMNS  # noqa: E402
 
 PROCESSED = PROJECT_ROOT / "data" / "processed"
 CLEAN_CSV = PROCESSED / "phiusiil_cleaned.csv"
+AUG_CSV = PROCESSED / "phiusiil_augmented.csv"
 FEATURES_CSV = PROCESSED / "features_benchmark.csv.gz"
+FEATURES_AUG_CSV = PROCESSED / "features_augmented.csv.gz"
 SPLIT_CSV = PROCESSED / "split_assignment.csv.gz"
 MODELS_DIR = PROJECT_ROOT / "models"
 METRICS_DIR = PROJECT_ROOT / "reports" / "metrics"
@@ -68,7 +70,7 @@ STRATIFY_TOLERANCE = 0.005
 SEED_CANDIDATES = list(range(RANDOM_STATE, RANDOM_STATE + 20))
 
 LABEL_MAP = {0: "phishing", 1: "legitimate"}
-MODEL_VERSION = "rf-v1.0"
+VERSION_MAP = {"benchmark": "rf-v1.0", "augmented": "rf-v2.0"}
 
 # Reasonable grid for local hardware — 16 combos x 3-fold CV.
 PARAM_GRID = {
@@ -81,14 +83,29 @@ PARAM_GRID = {
 }
 
 
-def load_training_frame() -> pd.DataFrame:
-    """Merge features with labels and domain, keyed on unique URL."""
-    feats = pd.read_csv(FEATURES_CSV)
-    clean = pd.read_csv(CLEAN_CSV, usecols=["URL", "Domain", "label"])
-    clean = clean.rename(columns={"URL": "url", "Domain": "domain"})
-    df = feats.merge(clean, on="url", how="left", validate="one_to_one")
+def load_training_frame(dataset: str = "benchmark") -> pd.DataFrame:
+    """Merge features with labels and domain.
+
+    benchmark : features_benchmark.csv.gz + phiusiil_cleaned.csv, merge on url
+    augmented : features_augmented.csv.gz  + phiusiil_augmented.csv, merge on aug_id
+    """
+    if dataset == "augmented":
+        feats = pd.read_csv(FEATURES_AUG_CSV)
+        # Drop the labels' 'url' column — feats already has one; merging on
+        # aug_id would otherwise suffix them url_x/url_y.
+        labels = pd.read_csv(AUG_CSV,
+                             usecols=["aug_id", "label", "domain", "variant"])
+        df = feats.merge(labels, on="aug_id", how="left", validate="1:1")
+        key = "aug_id"
+    else:
+        feats = pd.read_csv(FEATURES_CSV)
+        clean = pd.read_csv(CLEAN_CSV, usecols=["URL", "Domain", "label"])
+        clean = clean.rename(columns={"URL": "url", "Domain": "domain"})
+        df = feats.merge(clean, on="url", how="left", validate="one_to_one")
+        key = "url"
     if df["label"].isna().any():
         raise RuntimeError("Feature/label merge failed — missing labels.")
+    df.attrs["merge_key"] = key
     return df
 
 
@@ -143,14 +160,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--quick", action="store_true",
                         help="Smaller grid for a smoke run (not for final model).")
+    parser.add_argument("--dataset", choices=["benchmark", "augmented"],
+                        default="benchmark",
+                        help="Training frame: 'benchmark' (cleaned PhiUSIIL) "
+                             "or 'augmented' (legit URL-form variants, rf-v2.0).")
     args = parser.parse_args()
 
-    if not FEATURES_CSV.exists():
-        print(f"ERROR: feature matrix missing at {FEATURES_CSV}. "
+    feats_path = FEATURES_AUG_CSV if args.dataset == "augmented" else FEATURES_CSV
+    if not feats_path.exists():
+        print(f"ERROR: feature matrix missing at {feats_path}. "
               "Run src/models/prepare_features.py first.", file=sys.stderr)
         return 1
 
-    df = load_training_frame()
+    df = load_training_frame(args.dataset)
+    version = VERSION_MAP[args.dataset]
+    merge_key = df.attrs.get("merge_key", "url")
     print(f"Loaded {len(df)} rows x {len(FEATURE_COLUMNS)} features")
 
     train, test, split_info = domain_aware_split(df)
@@ -197,14 +221,18 @@ def main() -> int:
 
     # Persist split assignment for Phase-7 evaluation reproducibility
     assign = pd.DataFrame({
+        merge_key: pd.concat([train[merge_key], test[merge_key]],
+                             ignore_index=True),
         "url": pd.concat([train["url"], test["url"]], ignore_index=True),
         "split": (["train"] * len(train)) + (["test"] * len(test)),
         "label": pd.concat([train["label"], test["label"]], ignore_index=True),
     })
+    if merge_key != "aug_id":
+        assign = assign.drop(columns=[merge_key])
     assign.to_csv(SPLIT_CSV, index=False, compression="gzip")
 
     metadata = {
-        "model_version": MODEL_VERSION,
+        "model_version": version,
         "trained_at": date.today().isoformat(),
         "algorithm": "RandomForestClassifier",
         "n_features": len(FEATURE_COLUMNS),
@@ -219,12 +247,16 @@ def main() -> int:
         "train_roc_auc": round(float(train_auc), 5),
         "timing": {"grid_search_seconds": round(fit_seconds, 1),
                    "final_refit_seconds": round(refit_seconds, 1)},
-        "dataset": "PhiUSIIL (UCI 967), cleaned; URL-text features only",
+        "dataset": ("PhiUSIIL (UCI 967) augmented: legit URL-form variants "
+                    "(www/slash) added; URL-text features only"
+                    if args.dataset == "augmented" else
+                    "PhiUSIIL (UCI 967), cleaned; URL-text features only"),
+        "training_dataset": args.dataset,
     }
     META_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
     report = f"""{'='*70}
-Random Forest Training Report — {MODEL_VERSION}
+Random Forest Training Report — {version} ({args.dataset})
 {'='*70}
 Dataset          : {len(df)} rows, {len(FEATURE_COLUMNS)} URL-text features
 Split            : {split_info['method']} (seed={split_info['seed']})

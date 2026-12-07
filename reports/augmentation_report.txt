@@ -1,0 +1,21 @@
+======================================================================
+URL-Form Augmentation Report
+======================================================================
+
+Rule: legitimate rows (label=1) are expanded with www-prefix and
+trailing-slash variants (v0-v3). Phishing rows pass through
+unchanged — they are already form-diverse.
+
+  Input rows            : 235370
+    legit               : 134850
+    phishing            : 100520
+  Output rows           : 639920
+    legit               : 539400
+    phishing            : 100520
+  Mean variants/legit   : 4.00
+  Unique output URLs    : 639919
+  Duplicate output URLs : 1
+
+Class balance AFTER augmentation:
+  phishing rate = 0.1571
+======================================================================

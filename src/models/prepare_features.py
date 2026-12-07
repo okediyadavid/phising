@@ -33,12 +33,19 @@ from src.features.url_features import FEATURE_COLUMNS, extract_features_batch  #
 PROCESSED = PROJECT_ROOT / "data" / "processed"
 BENCH_CSV = PROCESSED / "phiusiil_cleaned.csv"
 RECENT_CSV = PROCESSED / "recent_dataset.csv"
+AUG_CSV = PROCESSED / "phiusiil_augmented.csv"
 BENCH_OUT = PROCESSED / "features_benchmark.csv.gz"
 RECENT_OUT = PROCESSED / "features_recent.csv.gz"
+AUG_OUT = PROCESSED / "features_augmented.csv.gz"
 
 
-def build_matrix(urls: pd.Series, out_path: Path, force: bool) -> pd.DataFrame:
-    """Extract features for a URL series and cache to CSV.gz."""
+def build_matrix(urls: pd.Series, out_path: Path, force: bool,
+                 keys: pd.Series | None = None) -> pd.DataFrame:
+    """Extract features for a URL series and cache to CSV.gz.
+
+    ``keys`` optionally supplies an id column (e.g. aug_id) written ahead of
+    ``url`` so training can merge without relying on URL uniqueness.
+    """
     if out_path.exists() and not force:
         print(f"Cache exists, skipping: {out_path}")
         return pd.read_csv(out_path)
@@ -46,7 +53,12 @@ def build_matrix(urls: pd.Series, out_path: Path, force: bool) -> pd.DataFrame:
     t0 = time.time()
     print(f"Extracting {len(urls)} URLs -> {out_path.name} ...")
     feats = extract_features_batch(urls.tolist())
-    out = pd.concat([urls.reset_index(drop=True).rename("url"), feats], axis=1)
+    parts = []
+    if keys is not None:
+        parts.append(keys.reset_index(drop=True).rename("aug_id"))
+    parts.append(urls.reset_index(drop=True).rename("url"))
+    parts.append(feats.reset_index(drop=True))
+    out = pd.concat(parts, axis=1)
     out.to_csv(out_path, index=False, compression="gzip")
     elapsed = time.time() - t0
     print(f"  done in {elapsed:.1f}s ({len(urls)/elapsed:.0f} URLs/s), "
@@ -60,16 +72,18 @@ def main() -> int:
                         help="Re-extract even if cache files exist.")
     args = parser.parse_args()
 
-    for src, dst, label in [
-        (BENCH_CSV, BENCH_OUT, "benchmark"),
-        (RECENT_CSV, RECENT_OUT, "recent"),
-    ]:
+    jobs = [
+        (BENCH_CSV, BENCH_OUT, "benchmark", "URL", None),
+        (RECENT_CSV, RECENT_OUT, "recent", "url", None),
+        (AUG_CSV, AUG_OUT, "augmented", "url", "aug_id"),
+    ]
+    for src, dst, label, url_col, key_col in jobs:
         if not src.exists():
             print(f"WARNING: {label} source missing ({src}), skipping.")
             continue
         df = pd.read_csv(src)
-        url_col = "URL" if "URL" in df.columns else "url"
-        build_matrix(df[url_col], dst, args.force)
+        keys = df[key_col] if key_col else None
+        build_matrix(df[url_col], dst, args.force, keys=keys)
     return 0
 
 

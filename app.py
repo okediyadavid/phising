@@ -33,7 +33,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.features.url_features import (  # noqa: E402
-    FEATURE_COLUMNS, extract_features, validate_url_input)
+    FEATURE_COLUMNS, extract_features, extract_features_batch,
+    validate_url_input)
 from src.explainability.shap_explainer import (  # noqa: E402
     FEATURE_DESCRIPTIONS, explain_url)
 
@@ -78,12 +79,22 @@ def load_metadata() -> dict:
 # Pages
 # ---------------------------------------------------------------------------
 
+MAX_BATCH_URLS = 500  # keep the UI responsive
+
+
 def page_analyse() -> None:
-    st.header("Analyse a URL")
+    st.header("Analyse URLs")
     st.caption(
-        "Enter a URL below. Only the URL **text** is analysed — the website "
-        "is never visited."
+        "Enter URL(s) below. Only the URL **text** is analysed — the "
+        "websites are never visited."
     )
+
+    mode = st.radio("Mode", ["Single URL", "Batch (multiple URLs)"],
+                    horizontal=True)
+
+    if mode == "Batch (multiple URLs)":
+        batch_section()
+        return
 
     url = st.text_input(
         "URL",
@@ -179,6 +190,112 @@ def page_analyse() -> None:
             "probabilities": explanation["probabilities"],
             "explanation_seconds": explanation["explanation_seconds"],
         })
+
+
+def batch_section() -> None:
+    """Batch mode: analyse many URLs at once, explain one on demand."""
+    col_a, col_b = st.columns(2)
+    with col_a:
+        pasted = st.text_area(
+            "URLs (one per line)",
+            placeholder="https://example.com\nhttps://suspect-site.xyz/login",
+            height=180,
+        )
+    with col_b:
+        uploaded = st.file_uploader(
+            "…or upload a .txt / .csv file",
+            type=["txt", "csv"],
+        )
+
+    raw_lines: list[str] = []
+    if uploaded is not None:
+        text = uploaded.getvalue().decode("utf-8", errors="replace")
+        if uploaded.name.endswith(".csv"):
+            try:
+                df_up = pd.read_csv(uploaded)
+                url_col = next((c for c in df_up.columns
+                                if c.strip().lower() in
+                                ("url", "uri", "link", "website")), None)
+                if url_col:
+                    raw_lines.extend(df_up[url_col].astype(str).tolist())
+                else:
+                    st.warning("CSV has no 'url' column — using first column.")
+                    raw_lines.extend(df_up.iloc[:, 0].astype(str).tolist())
+            except Exception:
+                raw_lines.extend(text.splitlines())
+        else:
+            raw_lines.extend(text.splitlines())
+    if pasted.strip():
+        raw_lines.extend(pasted.splitlines())
+
+    # Normalise: strip, drop empties/comments, dedupe preserving order.
+    urls, seen = [], set()
+    for line in raw_lines:
+        u = line.strip().strip('"').strip("'")
+        if not u or u.startswith("#") or u.lower() in seen:
+            continue
+        seen.add(u.lower())
+        urls.append(u)
+
+    if not urls:
+        st.info("Paste or upload URLs to begin batch analysis.")
+        return
+    if len(urls) > MAX_BATCH_URLS:
+        st.warning(f"Analysing the first {MAX_BATCH_URLS} of {len(urls)} URLs.")
+        urls = urls[:MAX_BATCH_URLS]
+
+    model = load_model()
+    with st.spinner(f"Analysing {len(urls)} URLs…"):
+        try:
+            X = extract_features_batch(urls)[FEATURE_COLUMNS].to_numpy()
+            proba = model.predict_proba(X)
+            classes = list(model.classes_)
+            idx_phish = classes.index(0)
+            idx_legit = classes.index(1)
+            preds = model.predict(X)
+        except Exception:
+            st.error("Batch analysis failed. Please check the inputs.")
+            return
+
+    results = pd.DataFrame({
+        "URL": urls,
+        "Assessment": [LABEL_MAP[int(p)] for p in preds],
+        "Confidence": [round(float(max(proba[i])), 4) for i in range(len(urls))],
+        "P(phishing)": [round(float(proba[i][idx_phish]), 4)
+                        for i in range(len(urls))],
+        "P(legitimate)": [round(float(proba[i][idx_legit]), 4)
+                          for i in range(len(urls))],
+    })
+
+    n_phish = int((preds == 0).sum())
+    st.metric("Summary", f"{len(urls)} URLs — {n_phish} assessed phishing, "
+                        f"{len(urls) - n_phish} legitimate")
+    st.dataframe(results, hide_index=True, use_container_width=True,
+                 height=min(60 + 35 * len(results), 600))
+    st.download_button(
+        "Download results CSV",
+        results.to_csv(index=False).encode("utf-8"),
+        "phishing_batch_results.csv",
+        "text/csv",
+    )
+
+    st.divider()
+    st.subheader("Explain one result")
+    choice = st.selectbox("Select a URL to explain", results["URL"].tolist())
+    if choice and st.button("Show SHAP explanation"):
+        with st.spinner("Computing SHAP explanation…"):
+            try:
+                explanation = explain_url(choice, top_k=10)
+            except Exception:
+                st.error("Could not compute explanation for this URL.")
+                return
+        st.write(f"**Assessment:** {explanation['predicted_label']} "
+                 f"(P = {explanation['predicted_class_probability']:.1%})")
+        contrib = explanation["contributions"]
+        if contrib:
+            fig = render_shap_bar(contrib, explanation["predicted_label"])
+            st.pyplot(fig)
+            plt.close(fig)
 
 
 def render_shap_bar(contrib: list[dict], predicted_label: str):

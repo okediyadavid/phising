@@ -278,3 +278,62 @@ Verified: `streamlit run app.py` serves HTTP 200 on :8501; `import app`
 clean; full pipeline exercised via the same functions the tests cover.
 
 **Acceptance criteria:** met for local run. Deployment = Phase 12.
+
+---
+
+## Enhancement — URL-form augmentation & batch analysis (post-Phase 8)
+
+**Completed 2026-12-06.** Addresses the two biggest limitations found in
+Phases 6–7: (1) the model's dependence on URL *form* (`www.` canonicalisation
+artifact), and (2) single-URL-only analysis in the app.
+
+### Dataset augmentation — `src/data/augment_dataset.py`
+
+- Legit URLs in PhiUSIIL are 100% `https://www.<domain>` with empty path —
+  the model keyed on URL *form*, not content. Augmentation adds **4 URL-form
+  variants per legit URL** (v0 `www.` canonical, v1 bare domain, v2 bare +
+  trailing slash, v3 bare + `index.html`), all labelled legitimate;
+  phishing URLs unchanged. Output: `phiusiil_augmented.csv` —
+  **639,920 rows**, phishing rate 0.157.
+- `src/models/prepare_features.py` extended: `--dataset augmented` extracts
+  features → `features_augmented.csv.gz` (639,920 × 32).
+- `src/models/train_model.py --dataset augmented` retrains with the same
+  domain-aware `GroupShuffleSplit` + GridSearchCV pipeline → **rf-v2.0**.
+
+### rf-v2.0 results (vs rf-v1.0)
+
+| Metric | v1.0 benchmark | v2.0 benchmark | v1.0 recent | v2.0 recent |
+|--------|---------------|----------------|-------------|-------------|
+| Accuracy | 0.9983 | 0.9933 | 0.0030 | **0.9943** |
+| Phishing recall | 0.9962 | 0.9644 | 1.0000 | 0.9024 |
+| FPR (legit flagged) | 0.0002 | 0.0015 | **1.0000** | **0.0055** |
+| ROC-AUC | 0.9989 | 0.9936 | 0.4751 | **0.9886** |
+
+- Benchmark test set grew to n=127,587 (augmented holdout); slight in-
+  distribution metric cost (recall 0.996→0.964) is the price of form-
+  robustness — an honest, documented trade-off.
+- **Recent-data FPR collapsed 1.0000 → 0.0055**; shift diagnostic now shows
+  ~0.3–0.6% flag rate across ALL URL forms (was 100% for bare-domain form).
+  The covariate shift is essentially eliminated.
+- Best params: n_estimators=200, max_depth=20, min_samples_split=2,
+  min_samples_leaf=2, max_features='sqrt'; CV ROC-AUC 0.9934.
+- Inference: ~213 ms/URL total (SHAP dominates at ~184 ms on the larger
+  ensemble) — still well within interactive limits.
+
+### App update — batch analysis
+
+- `app.py` "Analyse URLs" page now supports: single URL, **multi-URL text
+  area**, and **CSV upload** (url column auto-detected); results table with
+  per-URL prediction, P(phishing), top SHAP driver; expandable per-URL
+  explanation. Single-URL deep-dive (chart + table) retained.
+
+### Verification
+
+- `pytest tests/` → **56 passed**.
+- `src/evaluation/evaluate.py` now reads model version from
+  `model_metadata.json` (report correctly shows rf-v2.0).
+- Artifacts: `reports/metrics/evaluation_report.txt`,
+  `reports/metrics/training_report.txt`, `reports/figures/*.png` regenerated.
+
+**Status:** complete. Remaining: Phases 9–11 (QA/UAT/docs) and Phase 12
+(Streamlit Cloud deployment — requires owner's GitHub sign-in).
